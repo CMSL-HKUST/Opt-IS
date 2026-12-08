@@ -14,7 +14,7 @@ def load_raw_config(config_path):
         config = yaml.safe_load(file)
 
     if config is None:
-        raise ValueError(f"配置文件为空：{config_path}")
+        raise ValueError(f"Configuration file is empty: {config_path}")
 
     return config
 
@@ -22,17 +22,17 @@ def load_raw_config(config_path):
 def load_shared_solver_config(project_root):
     path = project_root.parent / "solver_config.yaml"
     if not path.is_file():
-        raise FileNotFoundError(f"公共求解器配置不存在：{path}")
+        raise FileNotFoundError(f"Shared solver configuration not found: {path}")
 
     with path.open("r", encoding="utf-8") as file:
         shared_config = yaml.safe_load(file)
 
     solver_config = shared_config.get("am") if isinstance(shared_config, dict) else None
     if not isinstance(solver_config, dict):
-        raise ValueError(f"公共求解器配置缺少 am 段：{path}")
+        raise ValueError(f"Shared solver configuration is missing the am section: {path}")
     for key in ("thermal", "mechanics"):
         if not isinstance(solver_config.get(key), dict):
-            raise ValueError(f"公共求解器配置缺少 am.{key}：{path}")
+            raise ValueError(f"Shared solver configuration is missing am.{key}: {path}")
 
     return copy.deepcopy(solver_config)
 
@@ -69,7 +69,9 @@ def resolve_config_path(project_root, argument):
                 if candidate.exists():
                     return candidate.resolve()
 
-            raise FileNotFoundError(f"案例目录中找不到配置文件：{argument_path}")
+            raise FileNotFoundError(
+                f"Configuration file not found in case directory: {argument_path}"
+            )
 
         return argument_path.resolve()
 
@@ -95,7 +97,7 @@ def main():
     )
 
     if not config_path.exists():
-        raise FileNotFoundError(f"找不到配置文件：{config_path}")
+        raise FileNotFoundError(f"Configuration file not found: {config_path}")
 
     raw_config = load_raw_config(config_path)
     raw_config["_config_dir"] = str(config_path.parent)

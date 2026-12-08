@@ -19,7 +19,7 @@ class Plasticity(Problem):
         # allocates no additional plastic-strain history.
         self.plastic_strain_output = mechanics_config.get("plastic_strain_output", "flow")
         if self.plastic_strain_output not in ("flow", "legacy"):
-            raise ValueError("mechanics.plastic_strain_output 必须为 flow 或 legacy")
+            raise ValueError("mechanics.plastic_strain_output must be flow or legacy")
         self._plastic_strain_diagonal = None
 
         if self.thermal_strain_cutoff not in (None, "solidus"):
@@ -31,8 +31,8 @@ class Plasticity(Problem):
                 or float(cutoff) <= -273.15
             ):
                 raise ValueError(
-                    "mechanics.thermal_strain_cutoff 必须为 solidus、null，"
-                    "或大于 -273.15 的有限摄氏温度数值"
+                    "mechanics.thermal_strain_cutoff must be solidus, null, "
+                    "or a finite temperature in degrees Celsius greater than -273.15"
                 )
             self.thermal_strain_cutoff = float(cutoff)
 

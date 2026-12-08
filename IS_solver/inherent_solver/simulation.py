@@ -56,7 +56,7 @@ def load_mesh(
 
     if not mesh_path.exists():
         raise FileNotFoundError(
-            f"找不到 Abaqus 网格：{mesh_path}"
+            f"Abaqus mesh not found: {mesh_path}"
         )
 
     element_type = config[
@@ -87,8 +87,8 @@ def load_mesh(
 
     if cell_type not in meshio_mesh.cells_dict:
         raise KeyError(
-            f"网格中没有单元类型 {cell_type}。"
-            f"已有类型："
+            f"Mesh has no cells of type {cell_type}. "
+            "Available cell types: "
             f"{list(meshio_mesh.cells_dict.keys())}"
         )
 
@@ -185,8 +185,8 @@ def normalize_cutting_mode(mode):
 
     if mode not in aliases:
         raise ValueError(
-            f"不支持的 cutting.mode：{mode}。"
-            "可用模式：node_release 或 cell_silence。"
+            f"Unsupported cutting.mode value: {mode}. "
+            "Available modes are node_release and cell_silence."
         )
 
     return aliases[mode]
@@ -363,7 +363,7 @@ def create_problem(
 ):
     if len(schedule) == 0:
         raise ValueError(
-            "激活计划为空，无法创建 Problem。"
+            "Cannot create the problem because the activation schedule is empty."
         )
 
     initial_quiet_point_indices = (

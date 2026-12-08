@@ -50,7 +50,7 @@ def _read_point(config, key):
 
     if len(value) != 3:
         raise ValueError(
-            f"postprocess.line.{key} 必须包含 3 个坐标值"
+            f"postprocess.line.{key} must contain three coordinates"
         )
 
     return [
@@ -81,8 +81,8 @@ def _normalise_variable_specs(config):
 
         if component_name not in STRAIN_COMPONENT_NAMES:
             raise ValueError(
-                "不支持的应变分量："
-                f"{component}。可选："
+                "Unsupported strain component: "
+                f"{component}. Valid components: "
                 f"{list(STRAIN_COMPONENT_NAMES.keys())}"
             )
 
@@ -144,8 +144,8 @@ def _normalise_variable_specs(config):
 
     if not specs:
         raise ValueError(
-            "postprocess 至少需要配置 "
-            "variables 或 strain_components"
+            "postprocess requires at least one of "
+            "variables or strain_components"
         )
 
     return specs
@@ -173,8 +173,8 @@ def _resolve_vtk_path(
 
     if source not in vtk_paths:
         raise ValueError(
-            f"不支持的 postprocess.source：{source}。"
-            f"可选：{list(vtk_paths.keys())} 或 auto"
+            f"Unsupported postprocess.source value: {source}. "
+            f"Valid sources: {list(vtk_paths.keys())} or auto"
         )
 
     return vtk_paths[source]
@@ -197,17 +197,17 @@ def _resolve_location(mesh, variable_name, location):
             return "cell"
 
     raise ValueError(
-        f"VTU 中找不到 {location} 变量：{variable_name}。"
-        f"可用 point_data：{list(mesh.point_data.keys())}；"
-        f"cell_data：{list(mesh.cell_data.keys())}"
+        f"VTU file has no {location} variable named {variable_name}. "
+        f"Available point_data: {list(mesh.point_data.keys())}. "
+        f"Available cell_data: {list(mesh.cell_data.keys())}."
     )
 
 
 def _component_index(component):
     if component not in COMPONENT_INDICES:
         raise ValueError(
-            f"不支持的分量：{component}。"
-            "可选 x/y/z、0/1/2 或 magnitude"
+            f"Unsupported component: {component}. "
+            "Use x/y/z, 0/1/2, or magnitude."
         )
 
     return COMPONENT_INDICES[component]
@@ -237,7 +237,7 @@ def _extract_columns(sampled_data, spec):
 
     if variable_name not in sampled_data.point_data:
         raise ValueError(
-            f"采样结果中找不到变量：{variable_name}"
+            f"Sampled data has no variable named {variable_name}"
         )
 
     values = np.asarray(
@@ -247,7 +247,7 @@ def _extract_columns(sampled_data, spec):
     if values.ndim == 1:
         if spec["components"]:
             raise ValueError(
-                f"变量 {variable_name} 是标量，不能指定分量"
+                f"Variable {variable_name} is scalar and does not accept component selection"
             )
 
         return [(
@@ -281,8 +281,8 @@ def _extract_columns(sampled_data, spec):
 
             if index >= values.shape[1]:
                 raise ValueError(
-                    f"变量 {variable_name} 没有 "
-                    f"{component} 分量，当前形状为 {values.shape}"
+                    f"Variable {variable_name} has no component {component}. "
+                    f"Array shape: {values.shape}"
                 )
 
             data = values[:, index]
@@ -380,7 +380,7 @@ def _run_single_line_postprocess(
 
     if number_of_points < 2:
         raise ValueError(
-            "postprocess.line.num_points 必须大于等于 2"
+            "postprocess.line.num_points must be at least 2"
         )
 
     vtk_path = _resolve_vtk_path(
@@ -392,7 +392,7 @@ def _run_single_line_postprocess(
 
     if not vtk_path.exists():
         raise FileNotFoundError(
-            f"找不到后处理 VTU 文件：{vtk_path}"
+            f"Postprocessing VTU file not found: {vtk_path}"
         )
 
     output_directory = _resolve_path(

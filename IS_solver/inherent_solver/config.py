@@ -26,7 +26,7 @@ def get_paths_base(config, project_root):
 
         if config_dir is None:
             raise KeyError(
-                "paths.relative_to: config 需要由 run.py 提供 _config_dir"
+                "run.py must supply _config_dir when paths.relative_to is config"
             )
 
         return Path(config_dir).resolve()
@@ -35,7 +35,7 @@ def get_paths_base(config, project_root):
         return Path(project_root).resolve()
 
     raise ValueError(
-        f"不支持的 paths.relative_to：{relative_to}"
+        f"Unsupported paths.relative_to value: {relative_to}"
     )
 
 
@@ -55,7 +55,7 @@ def validate_config(config):
     for section in required_sections:
         if section not in config:
             raise KeyError(
-                f"配置文件缺少配置段：{section}"
+                f"Configuration file is missing the {section} section"
             )
 
     number_of_layers = int(
@@ -64,7 +64,7 @@ def validate_config(config):
 
     if number_of_layers < 1:
         raise ValueError(
-            "toolpath.number_of_layers 必须大于零"
+            "toolpath.number_of_layers must be greater than 0"
         )
 
     number_of_increments = int(
@@ -75,7 +75,7 @@ def validate_config(config):
 
     if number_of_increments < 1:
         raise ValueError(
-            "increments_per_layer 必须大于或等于 1"
+            "increments_per_layer must be at least 1"
         )
 
     poisson_ratio = float(
@@ -84,7 +84,7 @@ def validate_config(config):
 
     if not -1.0 < poisson_ratio < 0.5:
         raise ValueError(
-            "泊松比必须位于 (-1, 0.5) 内"
+            "Poisson's ratio must be in the interval (-1, 0.5)"
         )
 
 

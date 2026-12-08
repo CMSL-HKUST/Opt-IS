@@ -80,7 +80,7 @@ def create_mesh(config, project_root, mesh_output_path):
     abaqus_path = resolve_path(paths_base, config["paths"]["mesh"])
 
     if not abaqus_path.exists():
-        raise FileNotFoundError(f"找不到网格文件：{abaqus_path}")
+        raise FileNotFoundError(f"Abaqus mesh not found: {abaqus_path}")
 
     meshio_mesh = meshio.read(str(abaqus_path))
 
@@ -140,13 +140,13 @@ def make_thermal_initial_guess(
     if reference_heat_capacity <= 0.0:
         raise ValueError(
             "solver.thermal.initial_guess_predictor.reference_heat_capacity_j_kgk "
-            "必须大于 0"
+            "must be greater than 0"
         )
 
     predictor_scale = float(predictor_config.get("scale", 1.0))
 
     if predictor_scale < 0.0:
-        raise ValueError("solver.thermal.initial_guess_predictor.scale 不能小于 0")
+        raise ValueError("solver.thermal.initial_guess_predictor.scale must be nonnegative")
 
     # Keep the legacy normalization (6 / pi**1.5). The actual residual uses
     # the full Goldak expression; this predictor is only an initial estimate.
@@ -180,7 +180,7 @@ def make_thermal_initial_guess(
         if max_temperature_rise < 0.0:
             raise ValueError(
                 "solver.thermal.initial_guess_predictor.max_temperature_rise_c "
-                "不能小于 0"
+                "must be nonnegative"
             )
 
         positive_small = min(positive_small, max_temperature_rise)
@@ -233,7 +233,7 @@ def run_thermal_only_case(config, mesh, materials, heat_source, output_paths):
     dt = float(benchmark["time_step_s"])
     final_time = float(benchmark["final_time_s"])
     if dt <= 0.0 or final_time <= 0.0:
-        raise ValueError("thermal_benchmark 时间步和终止时间必须大于 0")
+        raise ValueError("The thermal_benchmark time step and end time must both be greater than 0")
     step_ratio = final_time / dt
     nearest_steps = round(step_ratio)
     if onp.isclose(step_ratio, nearest_steps, rtol=1.0e-12, atol=1.0e-12):
@@ -243,7 +243,7 @@ def run_thermal_only_case(config, mesh, materials, heat_source, output_paths):
     time_epsilon = max(final_time, dt) * 1.0e-12
     output_interval = int(config.get("output", {}).get("temperature_interval_steps", 10))
     if output_interval <= 0:
-        raise ValueError("output.temperature_interval_steps 必须大于 0")
+        raise ValueError("output.temperature_interval_steps must be greater than 0")
 
     points = onp.asarray(problem_temperature.fe.points)
     cells = onp.asarray(problem_temperature.fe.cells)
@@ -663,16 +663,16 @@ def run_simulation(config, project_root):
     if laser_on_dt_s is not None:
         laser_on_dt_s = float(laser_on_dt_s)
         if laser_on_dt_s <= 0.0:
-            raise ValueError("time_stepping.laser_on_dt_s 必须大于 0")
+            raise ValueError("time_stepping.laser_on_dt_s must be greater than 0")
         number_of_laser_on_steps = None
     else:
         number_of_laser_on_steps = int(time_config["laser_on_steps_per_segment"])
         if number_of_laser_on_steps <= 0:
-            raise ValueError("time_stepping.laser_on_steps_per_segment 必须大于 0")
+            raise ValueError("time_stepping.laser_on_steps_per_segment must be greater than 0")
 
     number_of_laser_off_steps = int(time_config["laser_off_steps_per_segment"])
     if number_of_laser_off_steps <= 0:
-        raise ValueError("time_stepping.laser_off_steps_per_segment 必须大于 0")
+        raise ValueError("time_stepping.laser_off_steps_per_segment must be greater than 0")
 
     mechanics_interval = int(time_config.get("mechanics_interval", 1))
 

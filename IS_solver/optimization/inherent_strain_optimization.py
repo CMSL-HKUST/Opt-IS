@@ -45,7 +45,7 @@ def validate_optimization_config(config):
 
     for section in required_sections:
         if section not in config:
-            raise KeyError(f"缺少配置段：{section}")
+            raise KeyError(f"Missing configuration section: {section}")
 
 
 def resolve_relative_path(base_dir, value):
@@ -162,9 +162,9 @@ def build_roi_indices(mesh, config):
     point_indices = onp.where(point_mask)[0]
 
     if len(cell_indices) == 0:
-        raise ValueError("optimization.roi.stress 没有选中任何单元")
+        raise ValueError("optimization.roi.stress did not select any cells")
     if len(point_indices) == 0:
-        raise ValueError("optimization.roi.displacement 没有选中任何节点")
+        raise ValueError("optimization.roi.displacement did not select any nodes")
 
     return cell_indices, point_indices
 
@@ -178,10 +178,10 @@ def load_reference_data(reference_path, mesh):
     ]
     if missing_cell_fields:
         raise KeyError(
-            f"参考 VTU 缺少单元场：{', '.join(missing_cell_fields)}"
+            f"Reference VTU file is missing cell fields: {', '.join(missing_cell_fields)}"
         )
     if "u" not in ref_mesh.point_data:
-        raise KeyError("参考 VTU 缺少节点场：u")
+        raise KeyError("Reference VTU file is missing the nodal field u")
 
     target_cells = onp.asarray(mesh.cells)
     matching_block_index = None
@@ -197,19 +197,20 @@ def load_reference_data(reference_path, mesh):
         reference_cell_count = sum(len(block.data) for block in ref_mesh.cells)
         if reference_cell_count != len(mesh.cells):
             raise ValueError(
-                "参考 VTU 与优化小网格的单元数量不一致："
-                f"reference={reference_cell_count}, optimization={len(mesh.cells)}。"
-                "AM 和固有应变优化必须使用相同的小网格及节点/单元顺序。"
+                "Reference VTU and optimization meshes have different cell counts: "
+                f"reference={reference_cell_count}, optimization={len(mesh.cells)}. "
+                "AM and inherent strain optimization must use the same small mesh "
+                "with identical node and cell ordering."
             )
         raise ValueError(
-            "参考 VTU 与优化小网格的单元连接或顺序不一致。"
-            "两阶段必须使用同一个小网格。"
+            "Cell connectivity or ordering differs between the reference VTU and "
+            "optimization meshes. Both stages must use the same small mesh."
         )
     if len(ref_mesh.points) != len(mesh.points):
         raise ValueError(
-            "参考 VTU 与优化小网格的节点数量不一致："
-            f"reference={len(ref_mesh.points)}, optimization={len(mesh.points)}。"
-            "AM 和固有应变优化必须使用相同的小网格。"
+            "Reference VTU and optimization meshes have different node counts: "
+            f"reference={len(ref_mesh.points)}, optimization={len(mesh.points)}. "
+            "AM and inherent strain optimization must use the same small mesh."
         )
     if not onp.allclose(
         onp.asarray(ref_mesh.points),
@@ -218,8 +219,8 @@ def load_reference_data(reference_path, mesh):
         atol=1.0e-12,
     ):
         raise ValueError(
-            "参考 VTU 与优化小网格的节点坐标或顺序不一致。"
-            "请同时检查 mesh.scale_to_meter。"
+            "Node coordinates or ordering differ between the reference VTU and "
+            "optimization meshes. Check mesh.scale_to_meter as well."
         )
 
     return {
@@ -250,7 +251,9 @@ def build_problem_and_schedule(config, project_root, paths_base):
         z_tolerance=float(config["activation"].get("z_tolerance_m", 1.0e-5)),
     )
     if not schedule:
-        raise ValueError("激活计划为空，无法创建优化 Problem。")
+        raise ValueError(
+            "Cannot create the optimization problem because the activation schedule is empty."
+        )
 
     geometry_config = config["geometry"]
     # Keep one independent FE/Problem object per increment.  The AD wrapper
@@ -470,22 +473,22 @@ def run_optimization(config, project_root):
     if initial_params.ndim != 1 or initial_params.size != expected_parameter_count:
         parameter_name = "eps_xx_yy, eps_zz" if tie_xy else "eps_xx, eps_yy, eps_zz"
         raise ValueError(
-            "optimization.initial_params 必须包含 "
-            f"{expected_parameter_count} 个变量 ({parameter_name})，"
-            f"当前为 {initial_params.size} 个"
+            "optimization.initial_params must contain "
+            f"{expected_parameter_count} values ({parameter_name}). "
+            f"Found {initial_params.size}."
         )
     if param_scale.ndim != 1 or param_scale.size != expected_parameter_count:
         raise ValueError(
-            "optimization.param_scale 的长度必须与 optimization.initial_params 一致"
+            "optimization.param_scale must have the same length as optimization.initial_params"
         )
     if onp.any(param_scale <= 0.0):
-        raise ValueError("optimization.param_scale 必须全部大于 0")
+        raise ValueError("All optimization.param_scale values must be greater than 0")
     bounds = opt_cfg.get("bounds")
     if bounds is None:
-        raise KeyError("optimization.bounds 不能为空")
+        raise KeyError("optimization.bounds is required")
     if len(bounds) != expected_parameter_count:
         raise ValueError(
-            "optimization.bounds 的长度必须与 optimization.initial_params 一致"
+            "optimization.bounds must have the same length as optimization.initial_params"
         )
     scaled_bounds = [
         (
@@ -675,10 +678,10 @@ def run_optimization(config, project_root):
             optimizer_cfg.get("stagnation_relative_tolerance", 1.0e-5)
         )
         if stagnation_window < 2:
-            raise ValueError("optimization.optimizer.stagnation_window 必须至少为 2")
+            raise ValueError("optimization.optimizer.stagnation_window must be at least 2")
         if stagnation_tolerance < 0.0:
             raise ValueError(
-                "optimization.optimizer.stagnation_relative_tolerance 不能小于 0"
+                "optimization.optimizer.stagnation_relative_tolerance must be nonnegative"
             )
         if len(verified_accepted_losses) >= stagnation_window:
             recent = onp.asarray(

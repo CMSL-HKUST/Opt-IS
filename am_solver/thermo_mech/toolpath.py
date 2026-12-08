@@ -11,7 +11,7 @@ def _get_first(config, keys, default=None, required=False):
             return config[key]
 
     if required:
-        raise KeyError(f"toolpath.scan 缺少配置项：{' 或 '.join(keys)}")
+        raise KeyError(f"toolpath.scan requires one of these keys: {' or '.join(keys)}")
 
     return default
 
@@ -20,7 +20,7 @@ def _positive_float(value, name):
     value = float(value)
 
     if value <= 0.0:
-        raise ValueError(f"{name} 必须大于 0")
+        raise ValueError(f"{name} must be greater than 0")
 
     return value
 
@@ -29,7 +29,7 @@ def _non_negative_float(value, name):
     value = float(value)
 
     if value < 0.0:
-        raise ValueError(f"{name} 不能小于 0")
+        raise ValueError(f"{name} must be nonnegative")
 
     return value
 
@@ -39,20 +39,22 @@ def _validate_toolpath(toolpath):
         toolpath = toolpath[None, :]
 
     if toolpath.shape[1] != 7:
-        raise ValueError(f"打印路径必须包含 7 列：{TOOLPATH_COLUMNS}")
+        raise ValueError(f"Toolpath must contain seven columns: {TOOLPATH_COLUMNS}")
 
     if toolpath.shape[0] < 2:
-        raise ValueError("打印路径至少需要包含起点和一个路径段")
+        raise ValueError("The toolpath must include a starting point and at least one segment")
 
     time_values = toolpath[:, 0]
 
     if np.any(np.diff(time_values) <= 0.0):
-        raise ValueError("打印路径 time 列必须严格递增，避免 dt <= 0")
+        raise ValueError(
+            "The toolpath time column must be strictly increasing so every time step is positive"
+        )
 
     switches = toolpath[:, 6]
 
     if np.any((switches != 0.0) & (switches != 1.0)):
-        raise ValueError("打印路径 switch 列只能为 0 或 1")
+        raise ValueError("The toolpath switch column must contain only 0 or 1")
 
     return toolpath
 
@@ -61,7 +63,9 @@ def _set_initial_toolpath_position(rows):
     """Row zero is a state, not a scan from the center to the first hatch."""
     first_scan = next((row for row in rows[1:] if row[6] == 1), None)
     if first_scan is None:
-        raise ValueError("打印路径没有有效的激光扫描段，请检查扫描道数和间距")
+        raise ValueError(
+            "The toolpath has no valid laser scan segments. Check the track count and spacing."
+        )
     rows[0][1:6] = [
         first_scan[1], first_scan[1], first_scan[3], first_scan[3], first_scan[5]
     ]
@@ -71,7 +75,7 @@ def generate_line_toolpath(config):
     number_of_layers = int(config["number_of_layers"])
 
     if number_of_layers <= 0:
-        raise ValueError("toolpath.number_of_layers 必须大于 0")
+        raise ValueError("toolpath.number_of_layers must be greater than 0")
 
     layer_height = _positive_float(config["layer_height_m"], "toolpath.layer_height_m")
 
@@ -123,7 +127,7 @@ def generate_box_zigzag_toolpath(config):
     number_of_layers = int(config["number_of_layers"])
 
     if number_of_layers <= 0:
-        raise ValueError("toolpath.number_of_layers 必须大于 0")
+        raise ValueError("toolpath.number_of_layers must be greater than 0")
 
     layer_height = _positive_float(config["layer_height_m"], "toolpath.layer_height_m")
 
@@ -158,12 +162,12 @@ def generate_box_zigzag_toolpath(config):
     if configured_tracks is not None:
         number_of_tracks = int(configured_tracks)
         if number_of_tracks <= 0:
-            raise ValueError("toolpath.scan.tracks_per_layer 必须大于 0")
+            raise ValueError("toolpath.scan.tracks_per_layer must be greater than 0")
     if layer_rotation_degrees is not None:
         layer_rotation_degrees = float(layer_rotation_degrees)
 
         if not np.isfinite(layer_rotation_degrees) or not np.isfinite(first_layer_angle_degrees):
-            raise ValueError("toolpath.scan 旋转角度必须为有限数值")
+            raise ValueError("toolpath.scan rotation angles must be finite")
 
     hatch_spacing = _positive_float(
         _get_first(scan_config, ["hatch_spacing_m", "hatch_space_m"], required=True),
@@ -187,8 +191,9 @@ def generate_box_zigzag_toolpath(config):
         hatch_span = (count - 1) * hatch_spacing
         if hatch_span >= transverse_span:
             raise ValueError(
-                "toolpath.scan 扫描道数与间距使横向路径触及或超出区域边界，"
-                "无法保留横向边距；请减小 tracks_per_layer 或 hatch_spacing_m"
+                "The toolpath.scan track count and spacing place the tracks at or beyond "
+                "the transverse region boundaries. "
+                "Reduce tracks_per_layer or hatch_spacing_m to leave a transverse margin."
             )
         return (np.arange(count) - 0.5 * (count - 1)) * hatch_spacing
 
@@ -196,7 +201,7 @@ def generate_box_zigzag_toolpath(config):
         first_layer_direction = str(scan_config.get("first_layer_direction", "x")).lower()
 
         if first_layer_direction not in ("x", "y"):
-            raise ValueError("toolpath.scan.first_layer_direction 只能为 x 或 y")
+            raise ValueError("toolpath.scan.first_layer_direction must be x or y")
 
         # Scan-direction endpoints use the full box extent. Only hatch
         # centerlines in the transverse direction are inset from the boundary.
@@ -346,7 +351,7 @@ def generate_toolpath(config):
     if pattern in ("box_zigzag", "zigzag", "layer_zigzag"):
         return generate_box_zigzag_toolpath(config)
 
-    raise ValueError(f"不支持的 toolpath.pattern：{pattern}")
+    raise ValueError(f"Unsupported toolpath.pattern value: {pattern}")
 
 
 def load_toolpath_file(config, project_root):
@@ -372,4 +377,4 @@ def load_toolpath(config, project_root):
     if mode == "file":
         return load_toolpath_file(config, project_root)
 
-    raise ValueError(f"不支持的 toolpath.mode：{mode}")
+    raise ValueError(f"Unsupported toolpath.mode value: {mode}")

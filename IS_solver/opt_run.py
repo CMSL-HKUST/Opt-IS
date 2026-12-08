@@ -28,7 +28,7 @@ def resolve_config_path(project_root, argument):
                     return candidate.resolve()
 
             raise FileNotFoundError(
-                f"案例目录中找不到配置文件：{argument_path}"
+                f"Configuration file not found in case directory: {argument_path}"
             )
 
         return argument_path.resolve()
@@ -59,7 +59,7 @@ def main():
     )
 
     if not config_path.exists():
-        raise FileNotFoundError(f"找不到配置文件：{config_path}")
+        raise FileNotFoundError(f"Configuration file not found: {config_path}")
 
     config = load_yaml(config_path)
     config["_config_dir"] = str(config_path.parent)

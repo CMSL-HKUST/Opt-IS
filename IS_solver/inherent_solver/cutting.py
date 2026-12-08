@@ -27,7 +27,7 @@ def normalize_range(range_value):
 
     if len(range_tuple) != 2:
         raise ValueError(
-            "切割范围必须包含两个数值。"
+            "A cutting range must contain two numbers."
         )
 
     return (
@@ -221,9 +221,9 @@ def build_cell_selection_mask(
 
     if not has_any_range:
         raise ValueError(
-            "cell_silence 模式需要至少设置 "
-            "x_range_m、y_range_m、z_range_m "
-            "或 z_cut_m。"
+            "cell_silence requires at least one cutting range setting "
+            "(x_range_m, y_range_m, z_range_m, "
+            "or z_cut_m)."
         )
 
     if bool(
@@ -548,8 +548,8 @@ def run_cutting_by_release(
 
     if len(node_pairs) == 0:
         raise ValueError(
-            "没有找到可拆分的界面节点。请检查："
-            "z_cut、x_range 和 interface_tolerance。"
+            "No interface nodes were found to split. Check "
+            "z_cut, x_range, and interface_tolerance."
         )
 
     split_mesh = Mesh(
@@ -738,7 +738,7 @@ def run_cutting_by_cell_silence(
 
     if number_of_substeps < 1:
         raise ValueError(
-            "cell_silence 的 substeps 必须大于等于 1。"
+            "substeps must be at least 1 in cell_silence mode."
         )
 
     final_active_mask = (
@@ -764,7 +764,7 @@ def run_cutting_by_cell_silence(
             original_mesh.cells
         ):
             raise ValueError(
-                "retained_cell_mask 的长度与当前网格单元数不一致。"
+                "retained_cell_mask must have one entry per cell in the current mesh."
             )
 
         retained_cell_mask = (
@@ -803,14 +803,14 @@ def run_cutting_by_cell_silence(
 
     if int(cut_cell_mask.sum()) == 0:
         raise ValueError(
-            "cell_silence 没有选中任何待静默单元。"
-            "请检查 x/y/z 范围、z_cut_m、invert "
-            "和 cell_selection_tolerance_m。"
+            "cell_silence did not select any cells to deactivate. "
+            "Check the x/y/z ranges, z_cut_m, invert, "
+            "and cell_selection_tolerance_m."
         )
 
     if int(remaining_cell_mask.sum()) == 0:
         raise ValueError(
-            "切除后没有剩余单元，请检查切除范围。"
+            "No cells remain after cutting. Check the cutting range."
         )
 
     quiet_point_indices = (

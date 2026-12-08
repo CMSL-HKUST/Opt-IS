@@ -10,7 +10,7 @@ def load_raw_config(config_path):
         config = yaml.safe_load(file)
 
     if config is None:
-        raise ValueError(f"配置文件为空：{config_path}")
+        raise ValueError(f"Configuration file is empty: {config_path}")
 
     return config
 
@@ -39,7 +39,7 @@ def main():
         config_path = project_root / "configs" / "track1.yaml"
 
     if not config_path.exists():
-        raise FileNotFoundError(f"找不到配置文件：{config_path}")
+        raise FileNotFoundError(f"Configuration file not found: {config_path}")
 
     raw_config = load_raw_config(config_path)
 

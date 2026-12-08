@@ -19,14 +19,14 @@ def get_paths_base(config, project_root):
         config_dir = config.get("_config_dir")
 
         if config_dir is None:
-            raise KeyError("paths.relative_to: config 需要由 run.py 提供 _config_dir")
+            raise KeyError("run.py must supply _config_dir when paths.relative_to is config")
 
         return Path(config_dir).resolve()
 
     if relative_to == "project":
         return Path(project_root).resolve()
 
-    raise ValueError(f"不支持的 paths.relative_to：{relative_to}")
+    raise ValueError(f"Unsupported paths.relative_to value: {relative_to}")
 
 
 def prepare_output_directories(config, project_root):
@@ -67,14 +67,14 @@ def validate_config(config):
             ["mechanics", "activation", "toolpath", "time_stepping"]
         )
     elif "thermal_benchmark" not in config:
-        raise KeyError("thermal_only case 缺少 thermal_benchmark 配置")
+        raise KeyError("A thermal_only case requires a thermal_benchmark configuration")
 
     for section in required_sections:
         if section not in config:
-            raise KeyError(f"YAML 缺少配置段：{section}")
+            raise KeyError(f"YAML is missing the {section} section")
 
     if "upper_region" not in config["materials"]:
-        raise KeyError("materials 中缺少 upper_region")
+        raise KeyError("materials is missing upper_region")
 
     if "lower_region" not in config["materials"]:
-        raise KeyError("materials 中缺少 lower_region")
+        raise KeyError("materials is missing lower_region")

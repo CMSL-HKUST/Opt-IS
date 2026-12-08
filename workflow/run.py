@@ -21,7 +21,7 @@ def load_yaml(path):
     with path.open("r", encoding="utf-8") as stream:
         data = yaml.safe_load(stream)
     if not isinstance(data, dict):
-        raise ValueError(f"YAML 顶层必须是映射：{path}")
+        raise ValueError(f"The top-level YAML value must be a mapping: {path}")
     return data
 
 
@@ -29,14 +29,14 @@ def load_solver_config(project_root):
     """Load the one solver policy shared by every case and stage."""
     path = project_root / SHARED_SOLVER_CONFIG
     if not path.is_file():
-        raise FileNotFoundError(f"公共求解器配置不存在：{path}")
+        raise FileNotFoundError(f"Shared solver configuration not found: {path}")
 
     config = load_yaml(path)
     required_sections = ("am", "optimization", "forward")
     for section in required_sections:
         if not isinstance(config.get(section), dict):
             raise ValueError(
-                f"公共求解器配置缺少映射段：{section}（文件：{path}）"
+                f"Shared solver configuration requires a {section} mapping in {path}"
             )
 
     for section, required_keys in {
@@ -47,7 +47,7 @@ def load_solver_config(project_root):
         for key in required_keys:
             if not isinstance(config[section].get(key), dict):
                 raise ValueError(
-                    f"公共求解器配置缺少映射：{section}.{key}（文件：{path}）"
+                    f"Shared solver configuration requires a {section}.{key} mapping in {path}"
                 )
 
     return config
@@ -83,7 +83,7 @@ def require_inside_case(path, case_dir, label):
         path.relative_to(case_dir)
     except ValueError as error:
         raise ValueError(
-            f"{label} 必须放在当前 case 目录内：{path}"
+            f"{label} must be inside the current case directory: {path}"
         ) from error
 
 
@@ -97,14 +97,14 @@ def resolve_case_path(project_root, argument):
                 candidate = direct / name
                 if candidate.exists():
                     return candidate.resolve()
-            raise FileNotFoundError(f"案例目录中找不到 YAML：{direct}")
+            raise FileNotFoundError(f"YAML file not found in case directory: {direct}")
         return direct.resolve()
     case_dir = project_root / "cases" / argument
     for name in ("config.yaml", f"{argument}.yaml"):
         candidate = case_dir / name
         if candidate.exists():
             return candidate.resolve()
-    raise FileNotFoundError(f"找不到工作流配置或案例：{argument}")
+    raise FileNotFoundError(f"Workflow configuration or case not found: {argument}")
 
 
 def source_paths_base(source_config, source_path, solver_root):
@@ -113,7 +113,7 @@ def source_paths_base(source_config, source_path, solver_root):
         return source_path.parent
     if relative_to == "project":
         return solver_root
-    raise ValueError(f"不支持的 paths.relative_to：{relative_to}")
+    raise ValueError(f"Unsupported paths.relative_to value: {relative_to}")
 
 
 def normalize_input_paths(config, original_base):
@@ -131,7 +131,7 @@ def load_stage_config(workflow, stage, case_dir, solver_root, solver_config):
     source_path = resolve_from(case_dir, stage_spec["config"])
     require_inside_case(source_path, case_dir, f"stages.{stage}.config")
     if not source_path.is_file():
-        raise FileNotFoundError(f"{stage} 基准配置不存在：{source_path}")
+        raise FileNotFoundError(f"Base configuration for {stage} not found: {source_path}")
     source_config = load_yaml(source_path)
     original_base = source_paths_base(source_config, source_path, solver_root)
     config = deep_merge(source_config, stage_spec.get("overrides", {}))
@@ -146,7 +146,7 @@ def load_stage_config(workflow, stage, case_dir, solver_root, solver_config):
     elif stage == "forward":
         config["solver"] = copy.deepcopy(solver_config["forward"])
     else:
-        raise ValueError(f"不支持的阶段：{stage}")
+        raise ValueError(f"Unsupported stage: {stage}")
 
     normalize_input_paths(config, original_base)
     return config
@@ -158,7 +158,7 @@ def validate_local_toolpath(config, case_dir, label):
         toolpath_path = Path(toolpath["file"])
         require_inside_case(toolpath_path, case_dir, f"{label} toolpath")
         if not toolpath_path.is_file():
-            raise FileNotFoundError(f"{label} toolpath 不存在：{toolpath_path}")
+            raise FileNotFoundError(f"Toolpath for {label} not found: {toolpath_path}")
 
 
 def save_generated_config(config, path):
@@ -186,18 +186,20 @@ def find_latest_am_step(vtk_dir):
         if match:
             candidates.append((int(match.group(1)), path))
     if not candidates:
-        raise FileNotFoundError(f"AM 输出中没有数值 step_*.vtu：{vtk_dir}")
+        raise FileNotFoundError(
+            f"No numerically indexed step_*.vtu files found in the AM output: {vtk_dir}"
+        )
     return max(candidates, key=lambda item: item[0])[1]
 
 
 def read_inherent_strain(result_path, require_success):
     if not result_path.is_file():
-        raise FileNotFoundError(f"优化结果不存在：{result_path}")
+        raise FileNotFoundError(f"Optimization result not found: {result_path}")
     result = json.loads(result_path.read_text(encoding="utf-8"))
     optimization = result.get("optimization", {})
     if require_success and not optimization.get("success", False):
         raise RuntimeError(
-            "优化器未成功收敛：" + str(optimization.get("message", "unknown"))
+            "Optimizer did not converge: " + str(optimization.get("message", "unknown"))
         )
     strain = result["inherent_strain"]
     return {axis: float(strain[axis]) for axis in ("xx", "yy", "zz")}
@@ -206,7 +208,7 @@ def read_inherent_strain(result_path, require_success):
 def macro_model_enabled(workflow):
     enabled = workflow.get("run_macro_model", True)
     if not isinstance(enabled, bool):
-        raise ValueError("run_macro_model 必须是 YAML 布尔值 true 或 false")
+        raise ValueError("run_macro_model must be a YAML boolean (true or false)")
     return enabled
 
 
@@ -214,30 +216,30 @@ def validate_workflow(workflow):
     run_macro_model = macro_model_enabled(workflow)
     if "solver_options" in workflow:
         raise ValueError(
-            "求解器设置必须放在项目根目录的 solver_config.yaml，"
-            "不要在 case config.yaml 中设置 solver_options"
+            "Put solver settings in solver_config.yaml at the repository root. "
+            "Remove solver_options from the case config.yaml."
         )
     for section in ("paths", "solvers", "stages"):
         if section not in workflow:
-            raise KeyError(f"工作流 YAML 缺少配置段：{section}")
+            raise KeyError(f"Workflow YAML is missing the {section} section")
     required_paths = ["small_mesh", "output_directory"]
     if run_macro_model:
         required_paths.append("large_mesh")
     for path_name in required_paths:
         if path_name not in workflow["paths"]:
-            raise KeyError(f"paths 缺少：{path_name}")
+            raise KeyError(f"paths is missing {path_name}")
     required_stages = ["am", "optimization"]
     if run_macro_model:
         required_stages.append("forward")
     for stage in required_stages:
         if stage not in workflow["stages"]:
-            raise KeyError(f"stages 缺少：{stage}")
+            raise KeyError(f"stages is missing {stage}")
         if "config" not in workflow["stages"][stage]:
-            raise KeyError(f"stages.{stage} 缺少 config")
+            raise KeyError(f"stages.{stage} is missing config")
     reference = workflow.get("reference") or {}
     displacement_scale = float(reference.get("displacement_scale_to_m", 1.0))
     if displacement_scale <= 0.0:
-        raise ValueError("reference.displacement_scale_to_m 必须大于零")
+        raise ValueError("reference.displacement_scale_to_m must be greater than 0")
 
 
 def write_manifest(
@@ -265,19 +267,22 @@ def write_manifest(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="依次执行小网格 AM、固有应变优化和大网格正向求解。"
+        description=(
+            "Run small-mesh AM simulation, inherent strain optimization, "
+            "and large-mesh forward analysis in sequence."
+        )
     )
-    parser.add_argument("case", nargs="?", help="案例名、案例目录或 YAML 路径")
+    parser.add_argument("case", nargs="?", help="Case name, case directory, or YAML path")
     parser.add_argument(
         "--from-stage",
         choices=STAGES,
         default="am",
-        help="从指定阶段继续，默认从 am 开始",
+        help="Resume at the specified stage (default: am)",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="只检查路径并生成启用阶段的配置，不启动求解",
+        help="Check paths and generate configurations for enabled stages without solving",
     )
     args = parser.parse_args()
 
@@ -289,7 +294,7 @@ def main():
     run_macro_model = macro_model_enabled(workflow)
     if not run_macro_model and args.from_stage == "forward":
         raise ValueError(
-            "run_macro_model 为 false 时不能使用 --from-stage forward"
+            "--from-stage forward requires run_macro_model to be true"
         )
 
     repo_root = project_root.parent
@@ -308,17 +313,17 @@ def main():
         required_scripts.append(forward_script)
     for script in required_scripts:
         if not script.is_file():
-            raise FileNotFoundError(f"求解器入口不存在：{script}")
+            raise FileNotFoundError(f"Solver entry point not found: {script}")
 
     small_mesh = resolve_from(case_dir, workflow["paths"]["small_mesh"])
-    required_meshes = [("小网格", small_mesh)]
+    required_meshes = [("Small mesh", small_mesh)]
     if run_macro_model:
         large_mesh = resolve_from(case_dir, workflow["paths"]["large_mesh"])
-        required_meshes.append(("大网格", large_mesh))
+        required_meshes.append(("Large mesh", large_mesh))
     for label, mesh_path in required_meshes:
         require_inside_case(mesh_path, case_dir, label)
         if not mesh_path.is_file():
-            raise FileNotFoundError(f"{label}不存在：{mesh_path}")
+            raise FileNotFoundError(f"{label} not found: {mesh_path}")
 
     output_root = resolve_from(case_dir, workflow["paths"]["output_directory"])
     generated_dir = output_root / "generated_configs"
@@ -356,7 +361,7 @@ def main():
     explicit_reference = reference_config.get("vtu")
     if start_index == 0 and not args.dry_run:
         run_stage(
-            f"1/{stage_total} 小网格热-力 AM 扫描",
+            f"1/{stage_total} Small-mesh thermomechanical AM scan",
             python,
             am_script,
             am_generated,
@@ -398,9 +403,11 @@ def main():
 
     if start_index <= 1 and not args.dry_run:
         if not reference_vtu.is_file():
-            raise FileNotFoundError(f"优化参考 VTU 不存在：{reference_vtu}")
+            raise FileNotFoundError(
+                f"Reference VTU file for optimization not found: {reference_vtu}"
+            )
         run_stage(
-            f"2/{stage_total} 小网格固有应变优化",
+            f"2/{stage_total} Small-mesh inherent strain optimization",
             python,
             opt_script,
             opt_generated,
@@ -412,7 +419,7 @@ def main():
         if bool(opt_config["optimization"].get("tie_xy", False)):
             if len(values) != 2:
                 raise ValueError(
-                    "optimization.tie_xy=true 时 initial_params 必须是 [eps_xx_yy, eps_zz]"
+                    "initial_params must be [eps_xx_yy, eps_zz] when optimization.tie_xy is true"
                 )
             inherent_strain = {
                 "xx": float(values[0]),
@@ -456,7 +463,7 @@ def main():
 
         if start_index <= 2 and not args.dry_run:
             run_stage(
-                "3/3 大网格固有应变正向求解",
+                "3/3 Large-mesh inherent strain forward analysis",
                 python,
                 forward_script,
                 forward_generated,
@@ -473,8 +480,8 @@ def main():
         inherent_strain,
         run_macro_model,
     )
-    action = "配置检查完成" if args.dry_run else "完整流程完成"
-    print(f"\n{action}。结果索引：{manifest_path}")
+    action = "Configuration check complete" if args.dry_run else "Workflow complete"
+    print(f"\n{action}. Results manifest: {manifest_path}")
 
 
 if __name__ == "__main__":

@@ -118,14 +118,14 @@ def load_toolpath(config, paths_base=None):
 
         if toolpath.shape[1] != 7:
             raise ValueError(
-                "打印路径文件必须包含 7 列："
+                "Toolpath file must contain seven columns: "
                 "time, x1, x2, y1, y2, z, flag"
             )
 
         return toolpath
 
     raise ValueError(
-        f"不支持的 toolpath.mode：{mode}"
+        f"Unsupported toolpath.mode value: {mode}"
     )
 
 
